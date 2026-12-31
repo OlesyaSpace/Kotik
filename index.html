@@ -117,6 +117,10 @@
                     <button type="button" data-lang="ru" class="lang-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors">RU</button>
                     <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors">EN</button>
                 </div>
+                <!-- AI Settings Button -->
+                <button type="button" id="btn-open-settings" class="w-8 h-8 rounded-full bg-white border border-peach-mid flex items-center justify-center text-sm shadow-sm hover:bg-peach-soft transition-colors" aria-label="AI Settings" title="API Settings">
+                    ⚙️
+                </button>
                 <!-- XP Pill -->
                 <div class="hidden sm:flex items-center gap-1.5 bg-mint-soft border border-mint-mid px-3 py-1 rounded-full text-xs font-bold text-mint-dark">
                     <span>✨</span>
@@ -420,13 +424,56 @@
         </div>
     </div>
 
+    <!-- AI API Settings Modal -->
+    <div id="modal-ai-settings" class="fixed inset-0 z-50 hidden bg-cocoa/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-card rounded-2xl border border-peach-mid shadow-xl w-full max-w-md p-5">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-cocoa" data-i18n="aiSettingsTitle"></h3>
+                <button type="button" id="btn-close-settings" class="text-cocoa-soft hover:text-cocoa font-bold px-2 py-1 rounded-lg">✕</button>
+            </div>
+            <p class="text-xs text-cocoa-soft mb-4 leading-relaxed" data-i18n="aiSettingsDesc"></p>
+
+            <form id="form-ai-settings" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1.5" data-i18n="aiProviderLabel"></label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" data-provider="gemini" class="provider-btn py-2 px-3 rounded-xl text-xs font-bold border transition-colors">✨ Gemini</button>
+                        <button type="button" data-provider="openai" class="provider-btn py-2 px-3 rounded-xl text-xs font-bold border transition-colors">🤖 ChatGPT (OpenAI)</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-cocoa mb-1" data-i18n="aiKeyLabel"></label>
+                    <div class="relative flex items-center">
+                        <input id="input-ai-key" type="password" autocomplete="off" class="w-full bg-cream border border-peach-mid rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-mint-mid" placeholder="AIza... / sk-...">
+                        <button type="button" id="btn-toggle-key-vis" class="absolute right-2.5 text-cocoa-soft hover:text-cocoa text-sm" aria-label="Show or hide key">👁</button>
+                    </div>
+                    <p id="ai-key-hint" class="text-[11px] text-cocoa-soft mt-1.5"></p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-2">
+                    <button type="button" id="btn-clear-ai-key" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-peach-soft text-terra-dark hover:bg-peach-mid transition-colors" data-i18n="clearKeyBtn"></button>
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-cancel-settings" class="px-4 py-2 rounded-xl text-sm font-bold bg-cream border border-peach-mid text-cocoa" data-i18n="cancelBtn"></button>
+                        <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-mint-deep hover:bg-mint-dark text-white" data-i18n="saveBtn"></button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Single Clean Bilingual JavaScript Block -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             'use strict';
 
             const STORAGE_KEY = 'murzik_kotik_bilingual_v3';
-            const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=';
+            const AI_PROVIDER_KEY = 'murzik_ai_provider';
+            const AI_KEY_GEMINI = 'murzik_gemini_api_key';
+            const AI_KEY_OPENAI = 'murzik_openai_api_key';
+
+            const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=';
+            const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
 
             // Complete UI dictionary
             const I18N = {
@@ -475,7 +522,8 @@
                     scanEmpty: 'Загрузи фото комнаты и нажми «Проанализировать фото».',
                     addOneTaskBtn: '+ В план',
                     needPhotoErr: 'Сначала выбери или сделай фото комнаты.',
-                    apiErr: 'Не удалось получить ответ от ИИ. Попробуй ещё раз.',
+                    needKeyErr: 'Сначала добавь API-ключ в настройках (⚙️ вверху справа).',
+                    apiErr: 'Не удалось получить ответ от ИИ. Проверь ключ в настройках (⚙️) и попробуй ещё раз.',
                     mealsTitle: 'Меню на неделю (Пн–Вс)',
                     mealsDesc: 'Простые ужины для дома в ремонте: минимум посуды, продукты из AH / Jumbo / Lidl.',
                     generateMealsBtn: 'Новое меню (ИИ)',
@@ -499,6 +547,13 @@
                     allStores: 'Все',
                     emptyShop: 'В этом магазине пока пусто!',
                     minUnit: 'мин',
+                    aiSettingsTitle: 'Подключение ИИ (API)',
+                    aiSettingsDesc: 'Ключ хранится только в памяти этого телефона (localStorage) и не отправляется на GitHub. Нужен для сканера комнат и генерации нового меню.',
+                    aiProviderLabel: 'Провайдер ИИ:',
+                    aiKeyLabel: 'API-ключ:',
+                    clearKeyBtn: 'Удалить ключ',
+                    hintGemini: 'Бесплатный личный ключ можно создать в aistudio.google.com',
+                    hintOpenAI: 'Личный API-ключ (gpt-4o-mini) берётся в platform.openai.com',
                     toasts: {
                         langChanged: 'Язык переключён на Русский',
                         taskAdded: 'Задача добавлена!',
@@ -511,7 +566,9 @@
                         mealSaved: 'Ужин обновлён!',
                         ingAdded: 'Ингредиенты добавлены в покупки!',
                         shopAdded: 'Товар добавлен!',
-                        boughtCleared: 'Купленное очищено!'
+                        boughtCleared: 'Купленное очищено!',
+                        keySaved: 'API-настройки сохранены!',
+                        keyCleared: 'API-ключ удалён!'
                     }
                 },
                 en: {
@@ -559,7 +616,8 @@
                     scanEmpty: 'Upload a room photo and press "Analyze Photo".',
                     addOneTaskBtn: '+ Add',
                     needPhotoErr: 'Please upload or take a room photo first.',
-                    apiErr: 'Could not reach AI right now. Please try again.',
+                    needKeyErr: 'Please add your API key in Settings (⚙️ top right) first.',
+                    apiErr: 'Could not reach AI. Check your API key in Settings (⚙️) and try again.',
                     mealsTitle: 'Weekly Meal Plan (Mon–Sun)',
                     mealsDesc: 'Easy, low-mess dinners tailored to Dutch supermarkets (AH / Jumbo / Lidl).',
                     generateMealsBtn: 'Fresh Plan (AI)',
@@ -583,6 +641,13 @@
                     allStores: 'All',
                     emptyShop: 'No items for this store yet!',
                     minUnit: 'min',
+                    aiSettingsTitle: 'AI API Connection',
+                    aiSettingsDesc: 'Your key is stored locally on this device only (localStorage) and never sent to GitHub. Required for room scanning and AI meal generation.',
+                    aiProviderLabel: 'AI Provider:',
+                    aiKeyLabel: 'API Key:',
+                    clearKeyBtn: 'Remove key',
+                    hintGemini: 'Get a free personal key at aistudio.google.com',
+                    hintOpenAI: 'Get your personal OpenAI key (gpt-4o-mini) at platform.openai.com',
                     toasts: {
                         langChanged: 'Language switched to English',
                         taskAdded: 'Task added!',
@@ -595,7 +660,9 @@
                         mealSaved: 'Dinner updated!',
                         ingAdded: 'Ingredients added to groceries!',
                         shopAdded: 'Item added!',
-                        boughtCleared: 'Cleared bought items!'
+                        boughtCleared: 'Cleared bought items!',
+                        keySaved: 'API settings saved!',
+                        keyCleared: 'API key removed!'
                     }
                 }
             };
@@ -836,6 +903,7 @@
             let editingMealIndex = -1;
             let toastTimer = null;
             let happyTimer = null;
+            let selectedProviderInModal = getAiProvider();
 
             function loadState() {
                 try {
@@ -865,12 +933,110 @@
                 }
             }
 
+            // AI Provider & Key helpers
+            function getAiProvider() {
+                try {
+                    return localStorage.getItem(AI_PROVIDER_KEY) === 'openai' ? 'openai' : 'gemini';
+                } catch {
+                    return 'gemini';
+                }
+            }
+
+            function getApiKey(provider = getAiProvider()) {
+                try {
+                    return (localStorage.getItem(provider === 'openai' ? AI_KEY_OPENAI : AI_KEY_GEMINI) || '').trim();
+                } catch {
+                    return '';
+                }
+            }
+
+            function renderSettingsModalUI() {
+                document.querySelectorAll('.provider-btn').forEach(btn => {
+                    const active = btn.dataset.provider === selectedProviderInModal;
+                    btn.className = `provider-btn py-2 px-3 rounded-xl text-xs font-bold border transition-colors ${active ? 'bg-terra text-white border-terra' : 'bg-cream text-cocoa-soft border-peach-mid hover:text-cocoa'}`;
+                });
+                const keyInput = document.getElementById('input-ai-key');
+                keyInput.value = getApiKey(selectedProviderInModal);
+                keyInput.placeholder = selectedProviderInModal === 'openai' ? 'sk-...' : 'AIza...';
+                document.getElementById('ai-key-hint').textContent = selectedProviderInModal === 'openai' ? t('hintOpenAI') : t('hintGemini');
+            }
+
+            function openSettingsModal() {
+                selectedProviderInModal = getAiProvider();
+                renderSettingsModalUI();
+                document.getElementById('input-ai-key').type = 'password';
+                document.getElementById('modal-ai-settings').classList.remove('hidden');
+            }
+
+            function closeSettingsModal() {
+                document.getElementById('modal-ai-settings').classList.add('hidden');
+            }
+
+            // Unified AI Request (Gemini OR OpenAI ChatGPT)
+            async function callAI(prompt, imageBase64 = null, imageMime = 'image/jpeg') {
+                const provider = getAiProvider();
+                const apiKey = getApiKey(provider);
+                if (!apiKey) {
+                    const err = new Error('NO_KEY');
+                    err.code = 'NO_KEY';
+                    throw err;
+                }
+
+                if (provider === 'openai') {
+                    const userContent = imageBase64
+                        ? [
+                            { type: 'text', text: prompt },
+                            { type: 'image_url', image_url: { url: `data:${imageMime};base64,${imageBase64}` } }
+                        ]
+                        : prompt;
+
+                    const res = await fetch(OPENAI_API_URL, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`
+                        },
+                        body: JSON.stringify({
+                            model: 'gpt-4o-mini',
+                            response_format: { type: 'json_object' },
+                            messages: [{ role: 'user', content: userContent }],
+                            temperature: 0.5
+                        })
+                    });
+
+                    if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.choices?.[0]?.message?.content;
+                    if (!text) throw new Error('Empty OpenAI response');
+                    return text;
+                } else {
+                    const parts = [{ text: prompt }];
+                    if (imageBase64) {
+                        parts.push({ inlineData: { mimeType: imageMime, data: imageBase64 } });
+                    }
+
+                    const res = await fetch(GEMINI_API_BASE + encodeURIComponent(apiKey), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ role: 'user', parts }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty Gemini response');
+                    return text;
+                }
+            }
+
             function t(key) {
                 const dict = I18N[state.lang] || I18N.ru;
                 return dict[key] !== undefined ? dict[key] : key;
             }
 
-            // Pick localized field with safe fallback to single-language field
             function pick(obj, ruKey, enKey, fallbackKey) {
                 if (!obj) return '';
                 if (state.lang === 'en') return obj[enKey] || obj[ruKey] || (fallbackKey ? obj[fallbackKey] : '') || '';
@@ -1137,26 +1303,7 @@ Carefully examine the photo and return ONLY valid JSON:
 }
 Include 4 to 6 specific micro-tasks.`;
 
-                    const res = await fetch(GEMINI_API_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{
-                                role: 'user',
-                                parts: [
-                                    { text: prompt },
-                                    { inlineData: { mimeType: currentPhotoMime, data: currentPhotoBase64 } }
-                                ]
-                            }],
-                            generationConfig: { responseMimeType: 'application/json' }
-                        })
-                    });
-
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (!text) throw new Error('Empty AI response');
-
+                    const text = await callAI(prompt, currentPhotoBase64, currentPhotoMime);
                     const parsed = extractJsonObject(text);
                     if (!Array.isArray(parsed.tasks) || !parsed.tasks.length) {
                         throw new Error('No tasks in AI response');
@@ -1174,8 +1321,13 @@ Include 4 to 6 specific micro-tasks.`;
                     saveState();
                     renderScanResults();
                     showToast(t('toasts').scanDone, '✨');
-                } catch {
-                    errBanner.textContent = t('apiErr');
+                } catch (err) {
+                    if (err && err.code === 'NO_KEY') {
+                        errBanner.textContent = t('needKeyErr');
+                        openSettingsModal();
+                    } else {
+                        errBanner.textContent = t('apiErr');
+                    }
                     errBanner.classList.remove('hidden');
                 } finally {
                     btn.disabled = false;
@@ -1308,20 +1460,7 @@ Return ONLY valid JSON:
 }
 Must contain exactly 7 items.`;
 
-                    const res = await fetch(GEMINI_API_URL, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                            generationConfig: { responseMimeType: 'application/json' }
-                        })
-                    });
-
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (!text) throw new Error('Empty response');
-
+                    const text = await callAI(prompt);
                     const parsed = extractJsonObject(text);
                     if (!Array.isArray(parsed.meals) || parsed.meals.length !== 7) {
                         throw new Error('Invalid meals array');
@@ -1340,8 +1479,13 @@ Must contain exactly 7 items.`;
                     saveState();
                     renderMeals();
                     showToast(t('toasts').mealsUpdated, '🍲');
-                } catch {
-                    errBanner.textContent = t('apiErr');
+                } catch (err) {
+                    if (err && err.code === 'NO_KEY') {
+                        errBanner.textContent = t('needKeyErr');
+                        openSettingsModal();
+                    } else {
+                        errBanner.textContent = t('apiErr');
+                    }
                     errBanner.classList.remove('hidden');
                 } finally {
                     btn.disabled = false;
@@ -1402,6 +1546,13 @@ Must contain exactly 7 items.`;
                         applyLanguageUI();
                         showToast(t('toasts').langChanged, '🌐');
                     }
+                    return;
+                }
+
+                const providerBtn = e.target.closest('[data-provider]');
+                if (providerBtn) {
+                    selectedProviderInModal = providerBtn.dataset.provider === 'openai' ? 'openai' : 'gemini';
+                    renderSettingsModalUI();
                     return;
                 }
 
@@ -1521,6 +1672,34 @@ Must contain exactly 7 items.`;
                     saveState();
                     renderGroceries();
                 }
+            });
+
+            // AI Settings Modal Events
+            document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+            document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+            document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
+            document.getElementById('btn-toggle-key-vis').addEventListener('click', () => {
+                const input = document.getElementById('input-ai-key');
+                input.type = input.type === 'password' ? 'text' : 'password';
+            });
+            document.getElementById('btn-clear-ai-key').addEventListener('click', () => {
+                try {
+                    localStorage.removeItem(selectedProviderInModal === 'openai' ? AI_KEY_OPENAI : AI_KEY_GEMINI);
+                } catch {}
+                document.getElementById('input-ai-key').value = '';
+                showToast(t('toasts').keyCleared, '🧹');
+            });
+            document.getElementById('form-ai-settings').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const val = document.getElementById('input-ai-key').value.trim();
+                try {
+                    localStorage.setItem(AI_PROVIDER_KEY, selectedProviderInModal);
+                    if (val) {
+                        localStorage.setItem(selectedProviderInModal === 'openai' ? AI_KEY_OPENAI : AI_KEY_GEMINI, val);
+                    }
+                } catch {}
+                closeSettingsModal();
+                showToast(t('toasts').keySaved, '✅');
             });
 
             // Pet cat buttons
