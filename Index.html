@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FFF9F2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Мурзик / Kotik">
+    <title>Мурзик / Kotik — Домашний помощник</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        cream: '#FFF9F2',
+                        card: '#FFFDF9',
+                        mint: {
+                            soft: '#D8F3DC',
+                            mid: '#95D5B2',
+                            deep: '#52B788',
+                            dark: '#2D6A4F'
+                        },
+                        peach: {
+                            soft: '#FFE8D6',
+                            mid: '#FFD6BA',
+                            warm: '#F4A261'
+                        },
+                        terra: {
+                            DEFAULT: '#E07A5F',
+                            dark: '#C45B40'
+                        },
+                        cocoa: {
+                            DEFAULT: '#3D312E',
+                            soft: '#6D5C57'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            background-color: #FFF9F2;
+            color: #3D312E;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes floatCat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        @keyframes purrCat {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            25% { transform: scale(1.03) rotate(-1.5deg); }
+            75% { transform: scale(1.03) rotate(1.5deg); }
+        }
+        @keyframes tailWag {
+            0%, 100% { transform: rotate(-6deg); }
+            50% { transform: rotate(10deg); }
+        }
+        @keyframes heartUp {
+            0% { opacity: 1; transform: translateY(0) scale(0.8); }
+            100% { opacity: 0; transform: translateY(-50px) scale(1.3); }
+        }
+        @keyframes scanBeam {
+            0%, 100% { top: 8%; }
+            50% { top: 88%; }
+        }
+        .cat-float { animation: floatCat 3.4s ease-in-out infinite; }
+        .cat-purr { animation: purrCat 0.35s ease-in-out infinite; }
+        .cat-tail { transform-origin: 152px 148px; animation: tailWag 2.8s ease-in-out infinite; }
+        .heart-float {
+            position: absolute;
+            pointer-events: none;
+            font-size: 1.5rem;
+            animation: heartUp 0.95s ease-out forwards;
+        }
+        .scan-line { animation: scanBeam 2s ease-in-out infinite; }
+        .tab-section { display: none; }
+        .tab-section.active { display: block; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden pointer-events-none">
+        <div class="bg-cocoa text-white px-5 py-2.5 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 whitespace-nowrap">
+            <span id="toast-emoji">🐾</span>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-peach-mid/70">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-2xl bg-peach-mid flex items-center justify-center text-xl shadow-sm shrink-0">🐱</div>
+                <div class="min-w-0">
+                    <h1 id="brand-title" class="text-lg font-extrabold leading-tight truncate text-cocoa">Мурзик</h1>
+                    <p id="brand-subtitle" class="text-xs text-cocoa-soft truncate">Спокойный дом в ремонте 🇳🇱</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <!-- Language Switcher RU | EN -->
+                <div class="flex items-center bg-white border border-peach-mid rounded-full p-0.5 shadow-sm" role="group" aria-label="Language switcher">
+                    <button type="button" data-lang="ru" class="lang-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors">RU</button>
+                    <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors">EN</button>
+                </div>
+                <!-- XP Pill -->
+                <div class="hidden sm:flex items-center gap-1.5 bg-mint-soft border border-mint-mid px-3 py-1 rounded-full text-xs font-bold text-mint-dark">
+                    <span>✨</span>
+                    <span id="header-xp">0 XP</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-5 pb-24 md:pb-10">
+
+        <!-- Desktop Tabs -->
+        <nav class="hidden md:grid grid-cols-4 gap-2 bg-card p-1.5 rounded-2xl border border-peach-mid/80 shadow-sm mb-6">
+            <button type="button" data-tab-btn="home" class="nav-tab-btn py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">🏠 <span data-i18n="tabHome"></span></button>
+            <button type="button" data-tab-btn="scanner" class="nav-tab-btn py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">📷 <span data-i18n="tabScanner"></span></button>
+            <button type="button" data-tab-btn="meals" class="nav-tab-btn py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">🍲 <span data-i18n="tabMeals"></span></button>
+            <button type="button" data-tab-btn="shop" class="nav-tab-btn py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all">🛒 <span data-i18n="tabShop"></span></button>
+        </nav>
+
+        <!-- ==================== TAB 1: HOME & CAT ==================== -->
+        <section id="section-home" class="tab-section active">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- Cat Companion Card -->
+                <div class="lg:col-span-5">
+                    <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-6 flex flex-col items-center relative overflow-hidden">
+                        <div class="w-full flex items-center justify-between mb-2">
+                            <span id="cat-mood-pill" class="text-xs font-bold px-3 py-1 rounded-full bg-peach-soft text-terra-dark"></span>
+                            <span class="text-xs font-bold px-3 py-1 rounded-full bg-mint-soft text-mint-dark">
+                                <span data-i18n="levelLabel"></span> <span id="cat-level">1</span> • <span id="cat-xp">0</span> XP
+                            </span>
+                        </div>
+
+                        <!-- Interactive SVG Cat -->
+                        <div id="cat-tap-area" class="relative w-52 h-52 flex items-center justify-center cursor-pointer select-none my-2 cat-float" role="button" tabindex="0" aria-label="Pet the cat">
+                            <svg viewBox="0 0 220 200" class="w-full h-full drop-shadow-sm">
+                                <ellipse cx="110" cy="168" rx="78" ry="20" fill="#D8F3DC"/>
+                                <ellipse cx="110" cy="165" rx="64" ry="14" fill="#95D5B2" opacity="0.5"/>
+                                <path class="cat-tail" d="M 150 150 Q 185 148 182 118 Q 180 104 168 108" fill="none" stroke="#E07A5F" stroke-width="13" stroke-linecap="round"/>
+                                <ellipse cx="110" cy="136" rx="50" ry="36" fill="#F2A679"/>
+                                <ellipse cx="110" cy="146" rx="28" ry="20" fill="#FFF9F2"/>
+                                <circle cx="110" cy="88" r="41" fill="#F2A679"/>
+                                <!-- Ears -->
+                                <path d="M 76 68 L 68 33 L 98 52 Z" fill="#F2A679" stroke="#F2A679" stroke-width="6" stroke-linejoin="round"/>
+                                <path d="M 79 62 L 74 42 L 92 54 Z" fill="#FFD6BA"/>
+                                <path d="M 144 68 L 152 33 L 122 52 Z" fill="#F2A679" stroke="#F2A679" stroke-width="6" stroke-linejoin="round"/>
+                                <path d="M 141 62 L 146 42 L 128 54 Z" fill="#FFD6BA"/>
+                                <!-- Stripes -->
+                                <path d="M 103 52 Q 110 58 117 52" fill="none" stroke="#C45B40" stroke-width="3.2" stroke-linecap="round"/>
+                                <path d="M 106 60 Q 110 64 114 60" fill="none" stroke="#C45B40" stroke-width="2.6" stroke-linecap="round"/>
+                                <!-- Cheeks -->
+                                <ellipse cx="83" cy="96" rx="8" ry="5" fill="#E07A5F" opacity="0.4"/>
+                                <ellipse cx="137" cy="96" rx="8" ry="5" fill="#E07A5F" opacity="0.4"/>
+                                <!-- Eyes -->
+                                <g id="eyes-calm">
+                                    <circle cx="94" cy="86" r="5" fill="#3D312E"/>
+                                    <circle cx="95.5" cy="84.5" r="1.8" fill="#FFFFFF"/>
+                                    <circle cx="126" cy="86" r="5" fill="#3D312E"/>
+                                    <circle cx="127.5" cy="84.5" r="1.8" fill="#FFFFFF"/>
+                                </g>
+                                <g id="eyes-happy" class="hidden">
+                                    <path d="M 86 88 Q 94 77 102 88" fill="none" stroke="#3D312E" stroke-width="4" stroke-linecap="round"/>
+                                    <path d="M 118 88 Q 126 77 134 88" fill="none" stroke="#3D312E" stroke-width="4" stroke-linecap="round"/>
+                                </g>
+                                <!-- Nose & mouth -->
+                                <path d="M 106 94 L 114 94 L 110 99 Z" fill="#C45B40"/>
+                                <path d="M 110 99 Q 104 106 99 101 M 110 99 Q 116 106 121 101" fill="none" stroke="#3D312E" stroke-width="2.4" stroke-linecap="round"/>
+                                <!-- Whiskers -->
+                                <line x1="60" y1="88" x2="77" y2="91" stroke="#3D312E" stroke-width="1.6" opacity="0.6"/>
+                                <line x1="58" y1="97" x2="76" y2="97" stroke="#3D312E" stroke-width="1.6" opacity="0.6"/>
+                                <line x1="160" y1="88" x2="143" y2="91" stroke="#3D312E" stroke-width="1.6" opacity="0.6"/>
+                                <line x1="162" y1="97" x2="144" y2="97" stroke="#3D312E" stroke-width="1.6" opacity="0.6"/>
+                                <!-- Paws -->
+                                <ellipse cx="86" cy="161" rx="14" ry="8.5" fill="#FFF9F2" stroke="#E07A5F" stroke-width="2"/>
+                                <ellipse cx="134" cy="161" rx="14" ry="8.5" fill="#FFF9F2" stroke="#E07A5F" stroke-width="2"/>
+                            </svg>
+                        </div>
+
+                        <!-- Level XP Bar -->
+                        <div class="w-full mb-3">
+                            <div class="flex justify-between text-[11px] font-bold text-cocoa-soft mb-1">
+                                <span data-i18n="xpToNext"></span>
+                                <span id="cat-xp-progress-text">0 / 100 XP</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-peach-soft rounded-full overflow-hidden">
+                                <div id="cat-xp-bar" class="h-full bg-terra rounded-full transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+
+                        <div class="w-full bg-cream rounded-2xl border border-peach-mid/70 p-3.5 text-center mb-4">
+                            <p id="cat-tip-text" class="text-sm text-cocoa font-medium leading-relaxed"></p>
+                        </div>
+
+                        <button type="button" id="btn-pet-cat" class="w-full py-3 px-4 rounded-2xl bg-terra hover:bg-terra-dark active:scale-[0.98] text-white font-bold text-sm shadow-sm transition-all">
+                            <span data-i18n="petBtn"></span> 💛
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Progress & Micro-tasks -->
+                <div class="lg:col-span-7 flex flex-col gap-5">
+                    <!-- Daily Progress Ring Card -->
+                    <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 flex items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-base font-extrabold text-cocoa" data-i18n="progressTitle"></h2>
+                            <p id="progress-subtitle" class="text-xs text-cocoa-soft mt-1"></p>
+                            <div class="mt-3 w-48 sm:w-64 h-3 bg-peach-soft rounded-full overflow-hidden">
+                                <div id="progress-bar-fill" class="h-full bg-mint-deep rounded-full transition-all duration-300" style="width: 0%;"></div>
+                            </div>
+                        </div>
+                        <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                            <svg class="w-20 h-20 -rotate-90" viewBox="0 0 80 80">
+                                <circle cx="40" cy="40" r="32" fill="none" stroke="#FFE8D6" stroke-width="8"/>
+                                <circle id="progress-ring-circle" cx="40" cy="40" r="32" fill="none" stroke="#52B788" stroke-width="8" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="201" class="transition-all duration-500"/>
+                            </svg>
+                            <span id="progress-ring-text" class="absolute text-sm font-extrabold text-mint-dark">0%</span>
+                        </div>
+                    </div>
+
+                    <!-- Micro-Tasks Card -->
+                    <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 flex-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h2 class="text-base font-extrabold text-cocoa" data-i18n="tasksTitle"></h2>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <div class="flex items-center gap-1 bg-cream p-1 rounded-xl border border-peach-mid/70">
+                                    <button type="button" data-task-filter="all" class="task-filter-btn text-xs font-bold px-2.5 py-1 rounded-lg transition-colors" data-i18n="filterAll"></button>
+                                    <button type="button" data-task-filter="active" class="task-filter-btn text-xs font-bold px-2.5 py-1 rounded-lg transition-colors" data-i18n="filterActive"></button>
+                                    <button type="button" data-task-filter="done" class="task-filter-btn text-xs font-bold px-2.5 py-1 rounded-lg transition-colors" data-i18n="filterDone"></button>
+                                </div>
+                                <button type="button" id="btn-clear-done-tasks" class="text-[11px] font-bold text-terra-dark bg-peach-soft hover:bg-peach-mid px-2.5 py-1.5 rounded-xl transition-colors" data-i18n="clearDoneBtn"></button>
+                            </div>
+                        </div>
+
+                        <form id="form-add-task" class="grid grid-cols-1 sm:grid-cols-12 gap-2 mb-4">
+                            <input id="input-new-task" type="text" class="sm:col-span-6 bg-cream border border-peach-mid rounded-xl px-3.5 py-2.5 text-sm text-cocoa placeholder-cocoa-soft/60 focus:outline-none focus:ring-2 focus:ring-mint-mid" required>
+                            <select id="select-new-task-area" class="sm:col-span-4 bg-cream border border-peach-mid rounded-xl px-3 py-2.5 text-xs font-semibold text-cocoa focus:outline-none"></select>
+                            <button type="submit" class="sm:col-span-2 bg-mint-deep hover:bg-mint-dark text-white font-bold text-sm px-4 py-2.5 rounded-xl transition-colors shrink-0" data-i18n="addBtn"></button>
+                        </form>
+
+                        <div id="tasks-container" class="space-y-2 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: ROOM SCANNER ==================== -->
+        <section id="section-scanner" class="tab-section">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Upload & Controls -->
+                <div class="lg:col-span-6">
+                    <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 sm:p-6">
+                        <h2 class="text-lg font-extrabold text-cocoa mb-1" data-i18n="scannerTitle"></h2>
+                        <p class="text-xs text-cocoa-soft mb-4" data-i18n="scannerDesc"></p>
+
+                        <label class="block text-xs font-bold text-cocoa mb-2" data-i18n="roomLabel"></label>
+                        <div id="room-pills" class="flex flex-wrap gap-2 mb-4"></div>
+
+                        <input id="input-scan-note" type="text" class="w-full bg-cream border border-peach-mid rounded-xl px-3.5 py-2.5 text-xs text-cocoa placeholder-cocoa-soft/60 focus:outline-none focus:ring-2 focus:ring-mint-mid mb-4">
+
+                        <!-- Preview Dropzone -->
+                        <div class="relative w-full h-60 rounded-2xl border-2 border-dashed border-peach-mid bg-cream flex items-center justify-center overflow-hidden mb-4">
+                            <img id="scan-preview" src="" alt="Preview" class="hidden w-full h-full object-cover">
+                            <div id="scan-empty-preview" class="text-center p-4">
+                                <div class="text-4xl mb-2">📸</div>
+                                <p class="text-sm font-bold text-cocoa" data-i18n="uploadTitle"></p>
+                                <p class="text-xs text-cocoa-soft mt-1" data-i18n="uploadHint"></p>
+                            </div>
+                            <div id="scan-loading-overlay" class="hidden absolute inset-0 bg-cocoa/50 backdrop-blur-[2px] flex flex-col items-center justify-center">
+                                <div class="w-full h-1 bg-mint-mid shadow-[0_0_12px_#52B788] absolute left-0 scan-line"></div>
+                                <div class="bg-white px-5 py-3 rounded-2xl shadow-lg text-center z-10">
+                                    <p class="text-sm font-extrabold text-cocoa" data-i18n="scanningText"></p>
+                                    <p class="text-xs text-cocoa-soft" data-i18n="scanningSub"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5 mb-3">
+                            <label class="cursor-pointer bg-cream hover:bg-peach-soft border border-peach-mid rounded-xl py-2.5 px-3 text-sm font-bold text-cocoa text-center transition-colors">
+                                📷 <span data-i18n="cameraBtn"></span>
+                                <input id="input-camera" type="file" accept="image/*" capture="environment" class="hidden">
+                            </label>
+                            <label class="cursor-pointer bg-cream hover:bg-peach-soft border border-peach-mid rounded-xl py-2.5 px-3 text-sm font-bold text-cocoa text-center transition-colors">
+                                🖼️ <span data-i18n="galleryBtn"></span>
+                                <input id="input-gallery" type="file" accept="image/*" class="hidden">
+                            </label>
+                        </div>
+
+                        <button type="button" id="btn-analyze-room" class="w-full bg-terra hover:bg-terra-dark active:scale-[0.98] text-white font-bold text-sm py-3 rounded-2xl shadow-sm transition-all disabled:opacity-60 disabled:cursor-not-allowed">
+                            ✨ <span data-i18n="analyzeBtn"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Results -->
+                <div class="lg:col-span-6">
+                    <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 sm:p-6 h-full flex flex-col">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h3 class="text-base font-extrabold text-cocoa flex items-center gap-2">
+                                <span data-i18n="scanResultTitle"></span>
+                                <span id="detected-room-badge" class="hidden text-xs font-bold bg-mint-soft text-mint-dark px-2.5 py-0.5 rounded-full"></span>
+                            </h3>
+                            <button type="button" id="btn-add-all-scan" class="hidden text-xs font-bold bg-mint-deep hover:bg-mint-dark text-white px-3 py-1.5 rounded-xl transition-colors" data-i18n="addAllTasksBtn"></button>
+                        </div>
+
+                        <div id="scan-error-banner" class="hidden mb-3 p-3 rounded-xl bg-peach-soft border border-terra/40 text-xs font-semibold text-terra-dark"></div>
+
+                        <div id="scan-spotted-box" class="hidden mb-3 bg-cream rounded-2xl border border-peach-mid/70 p-3">
+                            <p class="text-xs font-bold text-cocoa mb-1.5" data-i18n="spottedTitle"></p>
+                            <div id="scan-spotted-list" class="flex flex-wrap gap-1.5"></div>
+                        </div>
+
+                        <div id="scan-cat-comment" class="hidden mb-3 bg-mint-soft/70 border border-mint-mid rounded-2xl p-3 text-xs text-cocoa font-medium italic"></div>
+
+                        <div id="scan-tasks-output" class="flex-1 space-y-2.5"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: MEAL PLANNER ==================== -->
+        <section id="section-meals" class="tab-section">
+            <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-cocoa" data-i18n="mealsTitle"></h2>
+                    <p class="text-xs text-cocoa-soft mt-0.5" data-i18n="mealsDesc"></p>
+                </div>
+                <button type="button" id="btn-generate-meals" class="bg-terra hover:bg-terra-dark text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all shrink-0 disabled:opacity-60">
+                    🪄 <span data-i18n="generateMealsBtn"></span>
+                </button>
+            </div>
+            <div id="meals-error-banner" class="hidden mb-4 p-3 rounded-xl bg-peach-soft border border-terra/40 text-xs font-semibold text-terra-dark"></div>
+            <div id="meals-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== TAB 4: SHOPPING LIST (NL) ==================== -->
+        <section id="section-shop" class="tab-section">
+            <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-5 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-cocoa" data-i18n="shopTitle"></h2>
+                        <p class="text-xs text-cocoa-soft" data-i18n="shopDesc"></p>
+                    </div>
+                    <button type="button" id="btn-clear-bought" class="text-xs font-bold text-terra-dark bg-peach-soft hover:bg-peach-mid border border-peach-mid px-3.5 py-2 rounded-xl transition-colors" data-i18n="clearBoughtBtn"></button>
+                </div>
+
+                <!-- Store Filter Pills -->
+                <div id="store-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-4"></div>
+
+                <!-- Add Grocery Form -->
+                <form id="form-add-shop" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input id="input-shop-name" type="text" class="sm:col-span-5 bg-cream border border-peach-mid rounded-xl px-3.5 py-2.5 text-sm text-cocoa placeholder-cocoa-soft/60 focus:outline-none focus:ring-2 focus:ring-mint-mid" required>
+                    <input id="input-shop-category" type="text" class="sm:col-span-3 bg-cream border border-peach-mid rounded-xl px-3.5 py-2.5 text-sm text-cocoa placeholder-cocoa-soft/60 focus:outline-none focus:ring-2 focus:ring-mint-mid">
+                    <select id="select-shop-store" class="sm:col-span-2 bg-cream border border-peach-mid rounded-xl px-3 py-2.5 text-sm text-cocoa focus:outline-none">
+                        <option value="Albert Heijn">Albert Heijn</option>
+                        <option value="Jumbo">Jumbo</option>
+                        <option value="Lidl">Lidl</option>
+                        <option value="Action / Gamma">Action / Gamma</option>
+                    </select>
+                    <button type="submit" class="sm:col-span-2 bg-mint-deep hover:bg-mint-dark text-white font-bold text-sm py-2.5 px-4 rounded-xl transition-colors" data-i18n="addBtn"></button>
+                </form>
+            </div>
+
+            <div id="shop-list-output" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-peach-mid z-40 px-2 py-1.5 shadow-[0_-4px_16px_rgba(61,49,46,0.06)]">
+        <div class="grid grid-cols-4 gap-1">
+            <button type="button" data-tab-btn="home" class="mobile-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[11px] font-bold transition-all">🏠 <span data-i18n="tabHome"></span></button>
+            <button type="button" data-tab-btn="scanner" class="mobile-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[11px] font-bold transition-all">📷 <span data-i18n="tabScanner"></span></button>
+            <button type="button" data-tab-btn="meals" class="mobile-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[11px] font-bold transition-all">🍲 <span data-i18n="tabMeals"></span></button>
+            <button type="button" data-tab-btn="shop" class="mobile-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[11px] font-bold transition-all">🛒 <span data-i18n="tabShop"></span></button>
+        </div>
+    </nav>
+
+    <!-- Edit Meal Modal -->
+    <div id="modal-edit-meal" class="fixed inset-0 z-50 hidden bg-cocoa/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-card rounded-2xl border border-peach-mid shadow-xl w-full max-w-md p-5">
+            <h3 id="modal-meal-day" class="text-base font-extrabold text-cocoa mb-3"></h3>
+            <form id="form-edit-meal" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-cocoa-soft mb-1" data-i18n="mealNameLabel"></label>
+                    <input id="input-edit-meal-title" type="text" class="w-full bg-cream border border-peach-mid rounded-xl px-3.5 py-2 text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-mint-mid" required>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cocoa-soft mb-1" data-i18n="mealDescLabel"></label>
+                    <input id="input-edit-meal-desc" type="text" class="w-full bg-cream border border-peach-mid rounded-xl px-3.5 py-2 text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-mint-mid">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cocoa-soft mb-1" data-i18n="mealIngLabel"></label>
+                    <input id="input-edit-meal-ing" type="text" class="w-full bg-cream border border-peach-mid rounded-xl px-3.5 py-2 text-sm text-cocoa focus:outline-none focus:ring-2 focus:ring-mint-mid">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-meal" class="px-4 py-2 rounded-xl text-sm font-bold bg-cream border border-peach-mid text-cocoa" data-i18n="cancelBtn"></button>
+                    <button type="submit" class="px-4 py-2 rounded-xl text-sm font-bold bg-mint-deep text-white" data-i18n="saveBtn"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Single Clean Bilingual JavaScript Block -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            'use strict';
+
+            const STORAGE_KEY = 'murzik_kotik_bilingual_v3';
+            const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=';
+
+            // Complete UI dictionary
+            const I18N = {
+                ru: {
+                    brandTitle: 'Мурзик',
+                    brandSubtitle: 'Спокойный дом в ремонте 🇳🇱',
+                    tabHome: 'Сегодня',
+                    tabScanner: 'Сканер',
+                    tabMeals: 'Меню',
+                    tabShop: 'Покупки',
+                    levelLabel: 'Ур.',
+                    xpToNext: 'До следующего уровня',
+                    petBtn: 'Погладить Мурзика',
+                    moodCalm: 'Мурзик спокоен',
+                    moodHappy: 'Муррр! Очень рад!',
+                    tips: [
+                        '«Во время ремонта не пытайся убрать всё сразу. Одно дело на 5 минут — уже победа!»',
+                        '«Поставь одну коробку «Временно сюда» — она спасёт нервы и стол.»',
+                        '«Пыль подождёт, а тёплый чай и отдых важны прямо сейчас!»',
+                        '«Отмечай маленькие шаги, и я буду расти и мурчать от радости!»'
+                    ],
+                    progressTitle: 'Прогресс дня',
+                    progressSub: (done, total) => `Выполнено задач: ${done} из ${total}`,
+                    tasksTitle: 'Микро-задачи',
+                    filterAll: 'Все',
+                    filterActive: 'Активные',
+                    filterDone: 'Готово',
+                    clearDoneBtn: 'Очистить',
+                    addBtn: 'Добавить',
+                    taskPlaceholder: 'Например: протереть полку (3 мин)...',
+                    emptyTasks: 'Задач пока нет. Добавь свою или отсканируй комнату!',
+                    scannerTitle: 'Сканер комнаты',
+                    scannerDesc: 'Загрузи фото — ИИ точно определит комнату (не только кухню!), перечислит видимые предметы и даст 4–6 конкретных шагов.',
+                    roomLabel: 'Комната (или оставь «Авто»):',
+                    notePlaceholder: 'Что сейчас мешает? (необязательно)',
+                    uploadTitle: 'Загрузи или сними фото',
+                    uploadHint: 'ИИ проанализирует именно это изображение',
+                    cameraBtn: 'Камера',
+                    galleryBtn: 'Галерея',
+                    analyzeBtn: 'Проанализировать фото',
+                    scanningText: 'Мурзик внимательно смотрит...',
+                    scanningSub: 'Определяю комнату и предметы на фото',
+                    scanResultTitle: 'План от Мурзика',
+                    addAllTasksBtn: '+ Всё в задачи',
+                    spottedTitle: '👀 Что видно на фото:',
+                    scanEmpty: 'Загрузи фото комнаты и нажми «Проанализировать фото».',
+                    addOneTaskBtn: '+ В план',
+                    needPhotoErr: 'Сначала выбери или сделай фото комнаты.',
+                    apiErr: 'Не удалось получить ответ от ИИ. Попробуй ещё раз.',
+                    mealsTitle: 'Меню на неделю (Пн–Вс)',
+                    mealsDesc: 'Простые ужины для дома в ремонте: минимум посуды, продукты из AH / Jumbo / Lidl.',
+                    generateMealsBtn: 'Новое меню (ИИ)',
+                    generatingMeals: 'Составляю меню...',
+                    recipeShow: 'Показать рецепт',
+                    recipeHide: 'Скрыть рецепт',
+                    ingredientsLabel: 'Ингредиенты:',
+                    stepsLabel: 'Шаги приготовления:',
+                    editBtn: 'Изменить',
+                    toShopBtn: '+ В покупки',
+                    mealNameLabel: 'Название ужина',
+                    mealDescLabel: 'Короткое описание',
+                    mealIngLabel: 'Ингредиенты (через запятую)',
+                    cancelBtn: 'Отмена',
+                    saveBtn: 'Сохранить',
+                    shopTitle: 'Список покупок (NL)',
+                    shopDesc: 'Фильтруй по магазинам Нидерландов и отмечай купленное.',
+                    clearBoughtBtn: 'Очистить купленное',
+                    shopPlaceholder: 'Например: Kwark, скотч...',
+                    shopCatPlaceholder: 'Категория (Молочное, Ремонт...)',
+                    allStores: 'Все',
+                    emptyShop: 'В этом магазине пока пусто!',
+                    minUnit: 'мин',
+                    toasts: {
+                        langChanged: 'Язык переключён на Русский',
+                        taskAdded: 'Задача добавлена!',
+                        taskDone: 'Отлично! +15 XP Мурзику',
+                        tasksCleared: 'Выполненные задачи очищены!',
+                        photoReady: 'Фото загружено!',
+                        scanDone: 'Комната проанализирована!',
+                        allAdded: 'Все шаги добавлены в задачи!',
+                        mealsUpdated: 'Новое меню готово!',
+                        mealSaved: 'Ужин обновлён!',
+                        ingAdded: 'Ингредиенты добавлены в покупки!',
+                        shopAdded: 'Товар добавлен!',
+                        boughtCleared: 'Купленное очищено!'
+                    }
+                },
+                en: {
+                    brandTitle: 'Kotik',
+                    brandSubtitle: 'Calm home during renovation 🇳🇱',
+                    tabHome: 'Today',
+                    tabScanner: 'Scanner',
+                    tabMeals: 'Meals',
+                    tabShop: 'Groceries',
+                    levelLabel: 'Lv.',
+                    xpToNext: 'To next level',
+                    petBtn: 'Pet Kotik',
+                    moodCalm: 'Kotik is calm',
+                    moodHappy: 'Purrr! So happy!',
+                    tips: [
+                        '"During renovation, never try to clean everything at once. One 5-minute win counts!"',
+                        '"Keep one temporary catch-all box — it saves your sanity and your table."',
+                        '"Dust can wait. Warm tea and calm energy come first!"',
+                        '"Check off tiny steps and I will level up and purr with joy!"'
+                    ],
+                    progressTitle: 'Daily Progress',
+                    progressSub: (done, total) => `Completed: ${done} of ${total} tasks`,
+                    tasksTitle: 'Micro-Tasks',
+                    filterAll: 'All',
+                    filterActive: 'Active',
+                    filterDone: 'Done',
+                    clearDoneBtn: 'Clear done',
+                    addBtn: 'Add',
+                    taskPlaceholder: 'E.g. wipe one shelf (3 min)...',
+                    emptyTasks: 'No tasks yet. Add one or scan a room!',
+                    scannerTitle: 'Room Scanner',
+                    scannerDesc: 'Upload a photo — AI detects the true room type (never guesses kitchen falsely!), lists visible items, and builds 4–6 specific micro-tasks.',
+                    roomLabel: 'Room (or leave "Auto"):',
+                    notePlaceholder: "What's in the way right now? (optional)",
+                    uploadTitle: 'Upload or take a photo',
+                    uploadHint: 'AI will analyze this exact image',
+                    cameraBtn: 'Camera',
+                    galleryBtn: 'Gallery',
+                    analyzeBtn: 'Analyze Photo',
+                    scanningText: 'Kotik is looking closely...',
+                    scanningSub: 'Detecting room type and visible items',
+                    scanResultTitle: "Kotik's Plan",
+                    addAllTasksBtn: '+ Add all',
+                    spottedTitle: '👀 Spotted in photo:',
+                    scanEmpty: 'Upload a room photo and press "Analyze Photo".',
+                    addOneTaskBtn: '+ Add',
+                    needPhotoErr: 'Please upload or take a room photo first.',
+                    apiErr: 'Could not reach AI right now. Please try again.',
+                    mealsTitle: 'Weekly Meal Plan (Mon–Sun)',
+                    mealsDesc: 'Easy, low-mess dinners tailored to Dutch supermarkets (AH / Jumbo / Lidl).',
+                    generateMealsBtn: 'Fresh Plan (AI)',
+                    generatingMeals: 'Generating...',
+                    recipeShow: 'Show recipe',
+                    recipeHide: 'Hide recipe',
+                    ingredientsLabel: 'Ingredients:',
+                    stepsLabel: 'Steps:',
+                    editBtn: 'Edit',
+                    toShopBtn: '+ Groceries',
+                    mealNameLabel: 'Dinner title',
+                    mealDescLabel: 'Short description',
+                    mealIngLabel: 'Ingredients (comma separated)',
+                    cancelBtn: 'Cancel',
+                    saveBtn: 'Save',
+                    shopTitle: 'Shopping List (NL)',
+                    shopDesc: 'Filter by Dutch stores and check off items as you go.',
+                    clearBoughtBtn: 'Clear bought',
+                    shopPlaceholder: 'E.g. Kwark, masking tape...',
+                    shopCatPlaceholder: 'Category (Dairy, Renovation...)',
+                    allStores: 'All',
+                    emptyShop: 'No items for this store yet!',
+                    minUnit: 'min',
+                    toasts: {
+                        langChanged: 'Language switched to English',
+                        taskAdded: 'Task added!',
+                        taskDone: 'Nice! +15 XP for Kotik',
+                        tasksCleared: 'Completed tasks cleared!',
+                        photoReady: 'Photo loaded!',
+                        scanDone: 'Room analyzed!',
+                        allAdded: 'All tasks added to Today!',
+                        mealsUpdated: 'New meal plan ready!',
+                        mealSaved: 'Dinner updated!',
+                        ingAdded: 'Ingredients added to groceries!',
+                        shopAdded: 'Item added!',
+                        boughtCleared: 'Cleared bought items!'
+                    }
+                }
+            };
+
+            const ROOM_OPTIONS = [
+                { id: 'auto', ru: 'Авто', en: 'Auto' },
+                { id: 'bedroom', ru: 'Спальня', en: 'Bedroom' },
+                { id: 'living', ru: 'Гостиная', en: 'Living Room' },
+                { id: 'kitchen', ru: 'Кухня', en: 'Kitchen' },
+                { id: 'bathroom', ru: 'Ванная', en: 'Bathroom' },
+                { id: 'hallway', ru: 'Коридор', en: 'Hallway' },
+                { id: 'kids', ru: 'Детская', en: 'Kids Room' },
+                { id: 'balcony', ru: 'Балкон / Кладовка', en: 'Balcony / Storage' }
+            ];
+
+            const STORES = ['ALL', 'Albert Heijn', 'Jumbo', 'Lidl', 'Action / Gamma'];
+
+            // Bilingual starter tasks
+            const DEFAULT_TASKS = [
+                {
+                    id: 1,
+                    textRu: 'Протереть строительную пыль с одной полки',
+                    textEn: 'Wipe renovation dust from one shelf',
+                    areaRu: 'Гостиная',
+                    areaEn: 'Living Room',
+                    minutes: 3,
+                    done: false
+                },
+                {
+                    id: 2,
+                    textRu: 'Убрать одну коробку из коридора к стене',
+                    textEn: 'Move one box out of the hallway walkway',
+                    areaRu: 'Коридор',
+                    areaEn: 'Hallway',
+                    minutes: 2,
+                    done: false
+                },
+                {
+                    id: 3,
+                    textRu: 'Быстро протереть кофейный уголок',
+                    textEn: 'Quick wipe of the coffee corner',
+                    areaRu: 'Кухня',
+                    areaEn: 'Kitchen',
+                    minutes: 3,
+                    done: false
+                },
+                {
+                    id: 4,
+                    textRu: 'Вынести пакет со строительным мусором',
+                    textEn: 'Take out the renovation trash bag',
+                    areaRu: 'Ремонт',
+                    areaEn: 'Renovation',
+                    minutes: 5,
+                    done: false
+                }
+            ];
+
+            // Full bilingual 7-day renovation-friendly meal plan for the Netherlands
+            const DEFAULT_MEALS = [
+                {
+                    dayRu: 'Понедельник', dayEn: 'Monday',
+                    titleRu: 'Ньокки с черри и песто (1 сковорода)',
+                    titleEn: 'One-pan gnocchi with cherry tomatoes & pesto',
+                    descRu: 'Минимум посуды и готово за 15 минут.',
+                    descEn: 'Minimal dishes and ready in 15 minutes.',
+                    prepMin: 15,
+                    tagRu: '1 сковорода', tagEn: 'One-pan',
+                    ingredientsRu: 'Ньокки (AH/Lidl), томаты черри, зелёный песто, тёртый сыр',
+                    ingredientsEn: 'Gnocchi (AH/Lidl), cherry tomatoes, green pesto, grated cheese',
+                    stepsRu: [
+                        'Обжарьте ньокки на сковороде с каплей масла 5–6 минут до румяности.',
+                        'Добавьте половинки черри и тушите под крышкой 4 минуты.',
+                        'Выключите огонь, вмешайте песто и посыпьте сыром.'
+                    ],
+                    stepsEn: [
+                        'Pan-fry the gnocchi in a little oil for 5–6 minutes until golden.',
+                        'Add halved cherry tomatoes and cook covered for 4 minutes.',
+                        'Turn off heat, stir in green pesto, and top with grated cheese.'
+                    ]
+                },
+                {
+                    dayRu: 'Вторник', dayEn: 'Tuesday',
+                    titleRu: 'Стамппот с копчёной колбасой (rookworst)',
+                    titleEn: 'Dutch stamppot with smoked sausage (rookworst)',
+                    descRu: 'Уютная нидерландская классика в одной кастрюле.',
+                    descEn: 'Cozy Dutch comfort classic made in a single pot.',
+                    prepMin: 25,
+                    tagRu: '1 кастрюля', tagEn: 'One-pot',
+                    ingredientsRu: 'Картофель (kruimig), смесь boerenkool, rookworst, молоко, сливочное масло',
+                    ingredientsEn: 'Floury potatoes (kruimig), boerenkool mix, rookworst, milk, butter',
+                    stepsRu: [
+                        'Отварите нарезанный картофель 15 минут, в последние 5 минут добавьте boerenkool.',
+                        'Разогрейте rookworst согласно инструкции на упаковке.',
+                        'Слейте воду, добавьте молоко и масло, растолките и подавайте с колбасой.'
+                    ],
+                    stepsEn: [
+                        'Boil chopped potatoes for 15 minutes, adding boerenkool for the last 5 minutes.',
+                        'Warm the rookworst according to package directions.',
+                        'Drain, mash with milk and butter, and serve with sliced sausage.'
+                    ]
+                },
+                {
+                    dayRu: 'Среда', dayEn: 'Wednesday',
+                    titleRu: 'Лосось с krieltjes и брокколи в духовке',
+                    titleEn: 'Oven-baked salmon with krieltjes & broccoli',
+                    descRu: 'Всё на одном противне на бумаге — почти не нужно мыть.',
+                    descEn: 'Sheet-pan dinner on baking paper — almost zero cleanup.',
+                    prepMin: 25,
+                    tagRu: 'Противень', tagEn: 'Sheet-pan',
+                    ingredientsRu: 'Филе лосося, картофель krieltjes, брокколи, оливковое масло, лимон',
+                    ingredientsEn: 'Salmon fillets, baby potatoes (krieltjes), broccoli, olive oil, lemon',
+                    stepsRu: [
+                        'Выложите krieltjes и соцветия брокколи на пергамент, сбрызните маслом.',
+                        'Запекайте 12 минут при 200°C, затем добавьте лосось и ломтик лимона.',
+                        'Запекайте ещё 10–12 минут до готовности рыбы.'
+                    ],
+                    stepsEn: [
+                        'Spread krieltjes and broccoli florets on baking paper and drizzle with oil.',
+                        'Bake at 200°C for 12 minutes, then add salmon fillets and lemon slices.',
+                        'Bake another 10–12 minutes until the salmon flakes easily.'
+                    ]
+                },
+                {
+                    dayRu: 'Четверг', dayEn: 'Thursday',
+                    titleRu: 'Томатный крем-суп + горячие тосты с сыром',
+                    titleEn: 'Creamy tomato soup with grilled cheese',
+                    descRu: 'Спасение в самый загруженный день ремонта.',
+                    descEn: 'Lifesaver dinner for the busiest renovation day.',
+                    prepMin: 12,
+                    tagRu: 'Супербыстро', tagEn: 'Super quick',
+                    ingredientsRu: 'Томатный суп (AH Vers/пакет), хлеб для тостов, jong belegen kaas, сливки',
+                    ingredientsEn: 'Tomato soup (AH fresh/carton), toast bread, jong belegen kaas, cream',
+                    stepsRu: [
+                        'Разогрейте томатный суп на небольшом огне и добавьте ложку сливок.',
+                        'Соберите бутерброды с сыром jong belegen kaas.',
+                        'Подрумяньте тосты в тости-мейкере или на сухой сковороде.'
+                    ],
+                    stepsEn: [
+                        'Heat the tomato soup gently and swirl in a spoonful of cream.',
+                        'Assemble sandwiches with sliced jong belegen kaas.',
+                        'Toast in a sandwich maker or dry pan until melted and crisp.'
+                    ]
+                },
+                {
+                    dayRu: 'Пятница', dayEn: 'Friday',
+                    titleRu: 'Домашняя пицца на готовом тесте',
+                    titleEn: 'Easy pizza on ready-made dough',
+                    descRu: 'Сыну понравится собирать начинку самому!',
+                    descEn: 'Fun for your son to build his own toppings!',
+                    prepMin: 20,
+                    tagRu: 'Семейная', tagEn: 'Kid-friendly',
+                    ingredientsRu: 'Готовое тесто для пиццы, томатный соус, моцарелла, салями или ветчина',
+                    ingredientsEn: 'Ready-made pizza dough, tomato sauce, mozzarella, salami or ham',
+                    stepsRu: [
+                        'Раскатайте тесто прямо на пекарской бумаге.',
+                        'Смажьте соусом, выложите сыр и любимые начинки.',
+                        'Выпекайте 12–15 минут при 210°C до золотистых краёв.'
+                    ],
+                    stepsEn: [
+                        'Unroll the pizza dough directly onto its baking paper.',
+                        'Spread tomato sauce, scatter mozzarella and toppings.',
+                        'Bake at 210°C for 12–15 minutes until edges are golden.'
+                    ]
+                },
+                {
+                    dayRu: 'Суббота', dayEn: 'Saturday',
+                    titleRu: 'Вок с овощами (wokgroente) и рисом',
+                    titleEn: 'Quick wok veggies & rice',
+                    descRu: 'Готовая нарезка экономит силы и время.',
+                    descEn: 'Pre-chopped stir-fry veggies save time and prep mess.',
+                    prepMin: 18,
+                    tagRu: '1 сковорода', tagEn: 'One-pan',
+                    ingredientsRu: 'Рис быстрого приготовления, wokgroente, куриное филе или тофу, соевый соус',
+                    ingredientsEn: 'Quick-cook rice, wokgroente mix, chicken or tofu, soy sauce',
+                    stepsRu: [
+                        'Отварите рис по инструкции.',
+                        'Обжарьте курицу или тофу на сильном огне 5 минут.',
+                        'Добавьте wokgroente и соевый соус, готовьте ещё 4–5 минут.'
+                    ],
+                    stepsEn: [
+                        'Cook the rice according to package instructions.',
+                        'Stir-fry chicken or tofu over high heat for 5 minutes.',
+                        'Toss in wokgroente and soy sauce, cooking 4–5 more minutes.'
+                    ]
+                },
+                {
+                    dayRu: 'Воскресенье', dayEn: 'Sunday',
+                    titleRu: 'Запечённый картофель и куриные наггетсы',
+                    titleEn: 'Oven potatoes & crispy chicken nuggets',
+                    descRu: 'Расслабленный вечерний ужин без стояния у плиты.',
+                    descEn: 'Relaxed Sunday dinner with zero stovetop babysitting.',
+                    prepMin: 20,
+                    tagRu: 'Противень', tagEn: 'Sheet-pan',
+                    ingredientsRu: 'Картофель дольками (ovenfriet), куриные наггетсы, свежий огурец',
+                    ingredientsEn: 'Oven potato wedges (ovenfriet), chicken nuggets, cucumber',
+                    stepsRu: [
+                        'Выложите картофель и наггетсы на один противень.',
+                        'Запекайте при 200°C около 18–20 минут.',
+                        'Нарежьте свежий огурец и подавайте с любимым соусом.'
+                    ],
+                    stepsEn: [
+                        'Arrange potato wedges and nuggets on one baking tray.',
+                        'Bake at 200°C for about 18–20 minutes until crispy.',
+                        'Slice fresh cucumber and serve with your favorite dip.'
+                    ]
+                }
+            ];
+
+            // Bilingual starter groceries (Dutch stores)
+            const DEFAULT_GROCERIES = [
+                { id: 101, nameRu: 'Обезжиренный творог (Magere kwark)', nameEn: 'Low-fat quark (Magere kwark)', categoryRu: 'Молочное', categoryEn: 'Dairy', store: 'Lidl', bought: false },
+                { id: 102, nameRu: 'Сыр Jong belegen kaas', nameEn: 'Jong belegen cheese', categoryRu: 'Сыры', categoryEn: 'Cheese', store: 'Albert Heijn', bought: false },
+                { id: 103, nameRu: 'Малярный скотч (Schilderstape)', nameEn: 'Masking tape (Schilderstape)', categoryRu: 'Ремонт', categoryEn: 'Renovation', store: 'Action / Gamma', bought: false },
+                { id: 104, nameRu: 'Пакеты для строительного мусора (Puinzakken)', nameEn: 'Heavy-duty rubble bags (Puinzakken)', categoryRu: 'Ремонт', categoryEn: 'Renovation', store: 'Action / Gamma', bought: false },
+                { id: 105, nameRu: 'Картофель krieltjes', nameEn: 'Baby potatoes (krieltjes)', categoryRu: 'Овощи', categoryEn: 'Produce', store: 'Jumbo', bought: false }
+            ];
+
+            function cloneDefaultState() {
+                return {
+                    lang: 'ru',
+                    activeTab: 'home',
+                    xp: 0,
+                    pets: 0,
+                    taskFilter: 'all',
+                    selectedRoom: 'auto',
+                    activeStore: 'ALL',
+                    expandedMeals: {},
+                    tasks: DEFAULT_TASKS.map(x => ({ ...x })),
+                    lastScan: null,
+                    meals: DEFAULT_MEALS.map(m => ({ ...m, stepsRu: [...m.stepsRu], stepsEn: [...m.stepsEn] })),
+                    groceries: DEFAULT_GROCERIES.map(g => ({ ...g }))
+                };
+            }
+
+            let state = loadState();
+            let currentPhotoBase64 = null;
+            let currentPhotoMime = 'image/jpeg';
+            let editingMealIndex = -1;
+            let toastTimer = null;
+            let happyTimer = null;
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return cloneDefaultState();
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || typeof parsed !== 'object') return cloneDefaultState();
+                    const def = cloneDefaultState();
+                    return {
+                        ...def,
+                        ...parsed,
+                        expandedMeals: (parsed.expandedMeals && typeof parsed.expandedMeals === 'object') ? parsed.expandedMeals : {},
+                        tasks: Array.isArray(parsed.tasks) ? parsed.tasks : def.tasks,
+                        meals: Array.isArray(parsed.meals) && parsed.meals.length === 7 ? parsed.meals : def.meals,
+                        groceries: Array.isArray(parsed.groceries) ? parsed.groceries : def.groceries
+                    };
+                } catch {
+                    return cloneDefaultState();
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch {
+                    // Safely ignore quota/privacy errors
+                }
+            }
+
+            function t(key) {
+                const dict = I18N[state.lang] || I18N.ru;
+                return dict[key] !== undefined ? dict[key] : key;
+            }
+
+            // Pick localized field with safe fallback to single-language field
+            function pick(obj, ruKey, enKey, fallbackKey) {
+                if (!obj) return '';
+                if (state.lang === 'en') return obj[enKey] || obj[ruKey] || (fallbackKey ? obj[fallbackKey] : '') || '';
+                return obj[ruKey] || obj[enKey] || (fallbackKey ? obj[fallbackKey] : '') || '';
+            }
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function showToast(text, emoji = '🐾') {
+                const box = document.getElementById('toast-box');
+                document.getElementById('toast-message').textContent = text;
+                document.getElementById('toast-emoji').textContent = emoji;
+                box.classList.remove('hidden');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => box.classList.add('hidden'), 2400);
+            }
+
+            function rewardCat(xpAmount) {
+                state.xp += xpAmount;
+                saveState();
+                updateCatStats();
+            }
+
+            function triggerHappyCat() {
+                const eyesCalm = document.getElementById('eyes-calm');
+                const eyesHappy = document.getElementById('eyes-happy');
+                const catArea = document.getElementById('cat-tap-area');
+                const moodPill = document.getElementById('cat-mood-pill');
+
+                eyesCalm.classList.add('hidden');
+                eyesHappy.classList.remove('hidden');
+                catArea.classList.remove('cat-float');
+                catArea.classList.add('cat-purr');
+                moodPill.textContent = t('moodHappy');
+                moodPill.className = 'text-xs font-bold px-3 py-1 rounded-full bg-mint-soft text-mint-dark';
+
+                for (let i = 0; i < 2; i++) {
+                    const heart = document.createElement('span');
+                    heart.textContent = Math.random() > 0.5 ? '💛' : '✨';
+                    heart.className = 'heart-float';
+                    heart.style.left = (32 + Math.random() * 36) + '%';
+                    heart.style.top = (22 + Math.random() * 20) + '%';
+                    catArea.appendChild(heart);
+                    setTimeout(() => heart.remove(), 950);
+                }
+
+                if (happyTimer) clearTimeout(happyTimer);
+                happyTimer = setTimeout(() => {
+                    eyesCalm.classList.remove('hidden');
+                    eyesHappy.classList.add('hidden');
+                    catArea.classList.remove('cat-purr');
+                    catArea.classList.add('cat-float');
+                    moodPill.textContent = t('moodCalm');
+                    moodPill.className = 'text-xs font-bold px-3 py-1 rounded-full bg-peach-soft text-terra-dark';
+                }, 1500);
+            }
+
+            function updateCatStats() {
+                const level = Math.floor(state.xp / 100) + 1;
+                const xpInLevel = state.xp % 100;
+                document.getElementById('cat-level').textContent = level;
+                document.getElementById('cat-xp').textContent = state.xp;
+                document.getElementById('header-xp').textContent = `${state.xp} XP`;
+                document.getElementById('cat-xp-progress-text').textContent = `${xpInLevel} / 100 XP`;
+                document.getElementById('cat-xp-bar').style.width = `${xpInLevel}%`;
+            }
+
+            function renderTaskAreaSelect() {
+                const select = document.getElementById('select-new-task-area');
+                const currentVal = select.value;
+                const areas = ROOM_OPTIONS.filter(r => r.id !== 'auto');
+                select.innerHTML = areas.map(r => {
+                    const label = state.lang === 'en' ? r.en : r.ru;
+                    return `<option value="${r.id}">${escapeHtml(label)}</option>`;
+                }).join('');
+                if (currentVal && areas.some(a => a.id === currentVal)) select.value = currentVal;
+            }
+
+            function applyLanguageUI() {
+                document.documentElement.lang = state.lang;
+                document.getElementById('brand-title').textContent = t('brandTitle');
+                document.getElementById('brand-subtitle').textContent = t('brandSubtitle');
+                document.getElementById('cat-mood-pill').textContent = t('moodCalm');
+                document.getElementById('cat-tip-text').textContent = t('tips')[state.pets % t('tips').length];
+
+                document.getElementById('input-new-task').placeholder = t('taskPlaceholder');
+                document.getElementById('input-scan-note').placeholder = t('notePlaceholder');
+                document.getElementById('input-shop-name').placeholder = t('shopPlaceholder');
+                document.getElementById('input-shop-category').placeholder = t('shopCatPlaceholder');
+
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    const val = t(key);
+                    if (typeof val === 'string') el.textContent = val;
+                });
+
+                document.querySelectorAll('.lang-btn').forEach(btn => {
+                    const active = btn.dataset.lang === state.lang;
+                    btn.className = `lang-btn px-2.5 py-1 rounded-full text-xs font-bold transition-colors ${active ? 'bg-terra text-white' : 'text-cocoa-soft hover:text-cocoa'}`;
+                });
+
+                renderTaskAreaSelect();
+                renderRooms();
+                renderTasks();
+                renderScanResults();
+                renderMeals();
+                renderStores();
+                renderGroceries();
+                updateCatStats();
+            }
+
+            function switchTab(tabId) {
+                state.activeTab = tabId;
+                saveState();
+
+                document.querySelectorAll('.tab-section').forEach(sec => sec.classList.remove('active'));
+                const target = document.getElementById(`section-${tabId}`);
+                if (target) target.classList.add('active');
+
+                document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                    const active = btn.dataset.tabBtn === tabId;
+                    btn.className = `nav-tab-btn py-2.5 px-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all ${active ? 'bg-peach-mid text-terra-dark shadow-sm' : 'text-cocoa-soft hover:bg-cream'}`;
+                });
+
+                document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+                    const active = btn.dataset.tabBtn === tabId;
+                    btn.className = `mobile-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[11px] font-bold transition-all ${active ? 'bg-peach-mid text-terra-dark' : 'text-cocoa-soft'}`;
+                });
+            }
+
+            // ==================== TASKS ====================
+            function renderTasks() {
+                const container = document.getElementById('tasks-container');
+                const total = state.tasks.length;
+                const doneCount = state.tasks.filter(item => item.done).length;
+                const pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+                document.getElementById('progress-subtitle').textContent = t('progressSub')(doneCount, total);
+                document.getElementById('progress-bar-fill').style.width = `${pct}%`;
+                document.getElementById('progress-ring-text').textContent = `${pct}%`;
+                const circumference = 201;
+                document.getElementById('progress-ring-circle').style.strokeDashoffset = circumference - (circumference * pct) / 100;
+
+                document.querySelectorAll('.task-filter-btn').forEach(btn => {
+                    const active = btn.dataset.taskFilter === state.taskFilter;
+                    btn.className = `task-filter-btn text-xs font-bold px-2.5 py-1 rounded-lg transition-colors ${active ? 'bg-mint-deep text-white' : 'text-cocoa-soft hover:text-cocoa'}`;
+                });
+
+                let filtered = state.tasks;
+                if (state.taskFilter === 'active') filtered = state.tasks.filter(x => !x.done);
+                if (state.taskFilter === 'done') filtered = state.tasks.filter(x => x.done);
+
+                if (!filtered.length) {
+                    container.innerHTML = `<div class="text-center py-6 text-xs text-cocoa-soft bg-cream rounded-2xl border border-dashed border-peach-mid">${escapeHtml(t('emptyTasks'))}</div>`;
+                    return;
+                }
+
+                container.innerHTML = filtered.map(task => {
+                    const text = pick(task, 'textRu', 'textEn', 'text');
+                    const area = pick(task, 'areaRu', 'areaEn', 'area');
+                    return `
+                        <div class="flex items-center justify-between gap-3 p-3 rounded-xl border transition-all ${task.done ? 'bg-mint-soft/60 border-mint-mid' : 'bg-cream border-peach-mid/70'}">
+                            <button type="button" data-action="toggle-task" data-id="${task.id}" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                                <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 text-xs font-bold ${task.done ? 'bg-mint-deep border-mint-deep text-white' : 'border-terra/50 bg-white'}">${task.done ? '✓' : ''}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm font-medium truncate ${task.done ? 'line-through text-cocoa-soft' : 'text-cocoa'}">${escapeHtml(text)}</p>
+                                    ${area ? `<p class="text-[11px] text-cocoa-soft/80">${escapeHtml(area)}</p>` : ''}
+                                </div>
+                            </button>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${task.minutes ? `<span class="text-[11px] font-bold bg-white text-cocoa-soft px-2 py-0.5 rounded-full border border-peach-mid/70">${escapeHtml(task.minutes)} ${escapeHtml(t('minUnit'))}</span>` : ''}
+                                <button type="button" data-action="delete-task" data-id="${task.id}" class="text-xs text-terra-dark hover:bg-peach-soft px-2 py-1 rounded-lg" aria-label="Delete">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ==================== SCANNER ====================
+            function renderRooms() {
+                const container = document.getElementById('room-pills');
+                container.innerHTML = ROOM_OPTIONS.map(r => {
+                    const active = state.selectedRoom === r.id;
+                    const label = state.lang === 'en' ? r.en : r.ru;
+                    return `<button type="button" data-room-id="${r.id}" class="room-pill text-xs font-bold px-3 py-1.5 rounded-full border transition-colors ${active ? 'bg-terra text-white border-terra' : 'bg-cream text-cocoa-soft border-peach-mid hover:text-cocoa'}">${escapeHtml(label)}</button>`;
+                }).join('');
+            }
+
+            function handlePhotoSelected(file) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const dataUrl = ev.target?.result;
+                    if (typeof dataUrl !== 'string') return;
+                    const img = document.getElementById('scan-preview');
+                    img.src = dataUrl;
+                    img.classList.remove('hidden');
+                    document.getElementById('scan-empty-preview').classList.add('hidden');
+                    currentPhotoMime = file.type || 'image/jpeg';
+                    currentPhotoBase64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+                    document.getElementById('scan-error-banner').classList.add('hidden');
+                    showToast(t('toasts').photoReady, '📸');
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function extractJsonObject(rawText) {
+                const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+                try {
+                    return JSON.parse(cleaned);
+                } catch {
+                    const start = cleaned.indexOf('{');
+                    const end = cleaned.lastIndexOf('}');
+                    if (start !== -1 && end > start) {
+                        return JSON.parse(cleaned.slice(start, end + 1));
+                    }
+                    throw new Error('Invalid JSON');
+                }
+            }
+
+            async function analyzeRoomPhoto() {
+                const errBanner = document.getElementById('scan-error-banner');
+                errBanner.classList.add('hidden');
+
+                if (!currentPhotoBase64) {
+                    errBanner.textContent = t('needPhotoErr');
+                    errBanner.classList.remove('hidden');
+                    return;
+                }
+
+                const btn = document.getElementById('btn-analyze-room');
+                const overlay = document.getElementById('scan-loading-overlay');
+                btn.disabled = true;
+                overlay.classList.remove('hidden');
+
+                try {
+                    const targetLang = state.lang === 'en' ? 'English' : 'Russian';
+                    const note = document.getElementById('input-scan-note').value.trim();
+                    const roomHintObj = ROOM_OPTIONS.find(r => r.id === state.selectedRoom);
+                    const roomHint = roomHintObj && roomHintObj.id !== 'auto'
+                        ? `User hint: ${roomHintObj.en}. Verify from the photo; if it clearly looks like a different room, report the TRUE room type.`
+                        : 'Auto-detect the exact room type visible in the photo. NEVER falsely assume kitchen.';
+
+                    const prompt = `You are a gentle home-helper cat mascot (Murzik/Kotik) helping a family in the Netherlands during renovation.
+Respond STRICTLY in ${targetLang}.
+${roomHint}
+${note ? `User note: "${note}"` : ''}
+
+Carefully examine the photo and return ONLY valid JSON:
+{
+  "detectedRoom": "exact room type seen in photo",
+  "spottedItems": ["specific item 1", "specific item 2", "specific item 3", "specific item 4"],
+  "catComment": "warm encouraging 1-2 sentence tip from the cat",
+  "tasks": [
+    { "title": "specific micro-task based strictly on visible items", "minutes": 5 }
+  ]
+}
+Include 4 to 6 specific micro-tasks.`;
+
+                    const res = await fetch(GEMINI_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                role: 'user',
+                                parts: [
+                                    { text: prompt },
+                                    { inlineData: { mimeType: currentPhotoMime, data: currentPhotoBase64 } }
+                                ]
+                            }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty AI response');
+
+                    const parsed = extractJsonObject(text);
+                    if (!Array.isArray(parsed.tasks) || !parsed.tasks.length) {
+                        throw new Error('No tasks in AI response');
+                    }
+
+                    state.lastScan = {
+                        detectedRoom: String(parsed.detectedRoom || ''),
+                        spottedItems: Array.isArray(parsed.spottedItems) ? parsed.spottedItems.map(String) : [],
+                        catComment: String(parsed.catComment || ''),
+                        tasks: parsed.tasks.map(item => ({
+                            title: String(item.title || item.action || ''),
+                            minutes: Number(item.minutes) || 5
+                        })).filter(item => item.title)
+                    };
+                    saveState();
+                    renderScanResults();
+                    showToast(t('toasts').scanDone, '✨');
+                } catch {
+                    errBanner.textContent = t('apiErr');
+                    errBanner.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    overlay.classList.add('hidden');
+                }
+            }
+
+            function renderScanResults() {
+                const output = document.getElementById('scan-tasks-output');
+                const badge = document.getElementById('detected-room-badge');
+                const addAllBtn = document.getElementById('btn-add-all-scan');
+                const spottedBox = document.getElementById('scan-spotted-box');
+                const spottedList = document.getElementById('scan-spotted-list');
+                const catComment = document.getElementById('scan-cat-comment');
+
+                if (!state.lastScan || !state.lastScan.tasks?.length) {
+                    badge.classList.add('hidden');
+                    addAllBtn.classList.add('hidden');
+                    spottedBox.classList.add('hidden');
+                    catComment.classList.add('hidden');
+                    output.innerHTML = `<div class="h-full flex flex-col items-center justify-center text-center py-10 px-4 bg-cream rounded-2xl border border-dashed border-peach-mid text-xs text-cocoa-soft">🐾<p class="mt-2">${escapeHtml(t('scanEmpty'))}</p></div>`;
+                    return;
+                }
+
+                badge.textContent = state.lastScan.detectedRoom;
+                badge.classList.toggle('hidden', !state.lastScan.detectedRoom);
+                addAllBtn.classList.remove('hidden');
+
+                spottedBox.classList.toggle('hidden', !state.lastScan.spottedItems.length);
+                spottedList.innerHTML = state.lastScan.spottedItems.map(item =>
+                    `<span class="text-[11px] font-semibold bg-white border border-peach-mid text-cocoa px-2.5 py-0.5 rounded-full">${escapeHtml(item)}</span>`
+                ).join('');
+
+                catComment.textContent = state.lastScan.catComment ? `🐾 ${state.lastScan.catComment}` : '';
+                catComment.classList.toggle('hidden', !state.lastScan.catComment);
+
+                output.innerHTML = state.lastScan.tasks.map((task, idx) => `
+                    <div class="bg-cream rounded-xl border border-peach-mid/80 p-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-cocoa">${escapeHtml(task.title)}</p>
+                            <p class="text-[11px] text-cocoa-soft mt-0.5">⏱ ${escapeHtml(task.minutes)} ${escapeHtml(t('minUnit'))}</p>
+                        </div>
+                        <button type="button" data-action="add-scan-task" data-idx="${idx}" class="text-xs font-bold bg-mint-soft hover:bg-mint-mid text-mint-dark px-2.5 py-1.5 rounded-lg shrink-0">${escapeHtml(t('addOneTaskBtn'))}</button>
+                    </div>
+                `).join('');
+            }
+
+            // ==================== MEAL PLANNER ====================
+            function renderMeals() {
+                const grid = document.getElementById('meals-grid');
+                grid.innerHTML = state.meals.map((meal, idx) => {
+                    const day = pick(meal, 'dayRu', 'dayEn', 'day');
+                    const title = pick(meal, 'titleRu', 'titleEn', 'title');
+                    const desc = pick(meal, 'descRu', 'descEn', 'desc');
+                    const tag = pick(meal, 'tagRu', 'tagEn', 'tag');
+                    const ingredients = pick(meal, 'ingredientsRu', 'ingredientsEn', 'ingredients');
+                    const steps = state.lang === 'en'
+                        ? (meal.stepsEn || meal.stepsRu || meal.steps || [])
+                        : (meal.stepsRu || meal.stepsEn || meal.steps || []);
+                    const isExpanded = !!state.expandedMeals[idx];
+
+                    return `
+                        <div class="bg-card rounded-2xl border border-peach-mid/80 shadow-sm p-4 flex flex-col justify-between gap-3">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 border-b border-peach-soft pb-2 mb-2">
+                                    <h3 class="text-sm font-extrabold text-terra-dark">${escapeHtml(day)}</h3>
+                                    <div class="flex items-center gap-1.5">
+                                        ${tag ? `<span class="text-[10px] font-bold bg-peach-soft text-terra-dark px-2 py-0.5 rounded-full">${escapeHtml(tag)}</span>` : ''}
+                                        ${meal.prepMin ? `<span class="text-[10px] font-bold bg-mint-soft text-mint-dark px-2 py-0.5 rounded-full">${escapeHtml(meal.prepMin)} ${escapeHtml(t('minUnit'))}</span>` : ''}
+                                    </div>
+                                </div>
+                                <p class="text-sm font-bold text-cocoa leading-snug">${escapeHtml(title)}</p>
+                                ${desc ? `<p class="text-xs text-cocoa-soft mt-1">${escapeHtml(desc)}</p>` : ''}
+
+                                <button type="button" data-action="toggle-recipe" data-idx="${idx}" class="mt-2.5 text-xs font-bold text-mint-dark hover:underline flex items-center gap-1">
+                                    <span>${isExpanded ? '▴' : '▾'}</span>
+                                    <span>${escapeHtml(isExpanded ? t('recipeHide') : t('recipeShow'))}</span>
+                                </button>
+
+                                ${isExpanded ? `
+                                    <div class="mt-2.5 p-3 rounded-xl bg-cream border border-peach-mid/60 space-y-2 text-xs">
+                                        <div>
+                                            <p class="font-bold text-cocoa mb-0.5">${escapeHtml(t('ingredientsLabel'))}</p>
+                                            <p class="text-cocoa-soft">${escapeHtml(ingredients)}</p>
+                                        </div>
+                                        ${steps.length ? `
+                                            <div>
+                                                <p class="font-bold text-cocoa mb-1">${escapeHtml(t('stepsLabel'))}</p>
+                                                <ol class="list-decimal list-inside space-y-1 text-cocoa-soft">
+                                                    ${steps.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                                                </ol>
+                                            </div>
+                                        ` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                            <div class="flex items-center gap-2 pt-2 border-t border-peach-soft">
+                                <button type="button" data-action="edit-meal" data-idx="${idx}" class="flex-1 text-xs font-bold py-1.5 px-2 rounded-lg bg-cream hover:bg-peach-soft border border-peach-mid text-cocoa">${escapeHtml(t('editBtn'))}</button>
+                                <button type="button" data-action="meal-to-shop" data-idx="${idx}" class="flex-1 text-xs font-bold py-1.5 px-2 rounded-lg bg-mint-soft hover:bg-mint-mid text-mint-dark">${escapeHtml(t('toShopBtn'))}</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function generateMealPlan() {
+                const btn = document.getElementById('btn-generate-meals');
+                const errBanner = document.getElementById('meals-error-banner');
+                errBanner.classList.add('hidden');
+                btn.disabled = true;
+                btn.textContent = t('generatingMeals');
+
+                try {
+                    const targetLang = state.lang === 'en' ? 'English' : 'Russian';
+                    const prompt = `Create a practical, cozy 7-day dinner plan (Monday to Sunday) for a family in the Netherlands living through a home renovation (minimal dishes, easy cleanup, Albert Heijn / Jumbo / Lidl ingredients).
+Respond STRICTLY in ${targetLang}.
+Return ONLY valid JSON:
+{
+  "meals": [
+    {
+      "day": "Monday",
+      "title": "dinner title",
+      "desc": "short 1 sentence description",
+      "prepMin": 20,
+      "tag": "One-pan",
+      "ingredients": "ing 1, ing 2, ing 3",
+      "steps": ["step 1", "step 2", "step 3"]
+    }
+  ]
+}
+Must contain exactly 7 items.`;
+
+                    const res = await fetch(GEMINI_API_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                            generationConfig: { responseMimeType: 'application/json' }
+                        })
+                    });
+
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const data = await res.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error('Empty response');
+
+                    const parsed = extractJsonObject(text);
+                    if (!Array.isArray(parsed.meals) || parsed.meals.length !== 7) {
+                        throw new Error('Invalid meals array');
+                    }
+
+                    state.meals = parsed.meals.map(m => ({
+                        day: String(m.day || ''),
+                        title: String(m.title || ''),
+                        desc: String(m.desc || ''),
+                        prepMin: Number(m.prepMin) || 20,
+                        tag: String(m.tag || ''),
+                        ingredients: String(m.ingredients || ''),
+                        steps: Array.isArray(m.steps) ? m.steps.map(String) : []
+                    }));
+                    state.expandedMeals = {};
+                    saveState();
+                    renderMeals();
+                    showToast(t('toasts').mealsUpdated, '🍲');
+                } catch {
+                    errBanner.textContent = t('apiErr');
+                    errBanner.classList.remove('hidden');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = `🪄 ${t('generateMealsBtn')}`;
+                }
+            }
+
+            // ==================== GROCERIES ====================
+            function renderStores() {
+                const container = document.getElementById('store-pills');
+                container.innerHTML = STORES.map(store => {
+                    const active = state.activeStore === store;
+                    const label = store === 'ALL' ? t('allStores') : store;
+                    return `<button type="button" data-store="${escapeHtml(store)}" class="store-pill shrink-0 text-xs font-bold px-3.5 py-1.5 rounded-full border transition-colors ${active ? 'bg-terra text-white border-terra' : 'bg-cream text-cocoa-soft border-peach-mid hover:text-cocoa'}">${escapeHtml(label)}</button>`;
+                }).join('');
+            }
+
+            function renderGroceries() {
+                const output = document.getElementById('shop-list-output');
+                const items = state.activeStore === 'ALL'
+                    ? state.groceries
+                    : state.groceries.filter(g => g.store === state.activeStore);
+
+                if (!items.length) {
+                    output.innerHTML = `<div class="md:col-span-2 text-center py-8 text-xs text-cocoa-soft bg-card rounded-2xl border border-dashed border-peach-mid">${escapeHtml(t('emptyShop'))}</div>`;
+                    return;
+                }
+
+                output.innerHTML = items.map(item => {
+                    const name = pick(item, 'nameRu', 'nameEn', 'name');
+                    const cat = pick(item, 'categoryRu', 'categoryEn', 'category');
+                    return `
+                        <div class="bg-card rounded-2xl border shadow-sm p-3.5 flex items-center justify-between gap-3 ${item.bought ? 'border-mint-mid bg-mint-soft/40' : 'border-peach-mid/80'}">
+                            <button type="button" data-action="toggle-shop" data-id="${item.id}" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                                <span class="w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 text-xs font-bold ${item.bought ? 'bg-mint-deep border-mint-deep text-white' : 'border-terra/50 bg-white'}">${item.bought ? '✓' : ''}</span>
+                                <div class="min-w-0">
+                                    <p class="text-sm truncate ${item.bought ? 'line-through text-cocoa-soft' : 'font-semibold text-cocoa'}">${escapeHtml(name)}</p>
+                                    ${cat ? `<p class="text-[11px] text-cocoa-soft/80">${escapeHtml(cat)}</p>` : ''}
+                                </div>
+                            </button>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span class="text-[10px] font-bold bg-peach-soft text-terra-dark px-2 py-0.5 rounded-full">${escapeHtml(item.store)}</span>
+                                <button type="button" data-action="delete-shop" data-id="${item.id}" class="text-xs text-terra-dark hover:bg-peach-soft px-1.5 py-1 rounded-lg">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ==================== DELEGATED EVENT LISTENERS ====================
+            document.body.addEventListener('click', (e) => {
+                const langBtn = e.target.closest('[data-lang]');
+                if (langBtn) {
+                    const nextLang = langBtn.dataset.lang === 'en' ? 'en' : 'ru';
+                    if (nextLang !== state.lang) {
+                        state.lang = nextLang;
+                        saveState();
+                        applyLanguageUI();
+                        showToast(t('toasts').langChanged, '🌐');
+                    }
+                    return;
+                }
+
+                const tabBtn = e.target.closest('[data-tab-btn]');
+                if (tabBtn) {
+                    switchTab(tabBtn.dataset.tabBtn);
+                    return;
+                }
+
+                const taskFilterBtn = e.target.closest('[data-task-filter]');
+                if (taskFilterBtn) {
+                    state.taskFilter = taskFilterBtn.dataset.taskFilter;
+                    saveState();
+                    renderTasks();
+                    return;
+                }
+
+                const roomBtn = e.target.closest('[data-room-id]');
+                if (roomBtn) {
+                    state.selectedRoom = roomBtn.dataset.roomId;
+                    saveState();
+                    renderRooms();
+                    return;
+                }
+
+                const storeBtn = e.target.closest('[data-store]');
+                if (storeBtn) {
+                    state.activeStore = storeBtn.dataset.store;
+                    saveState();
+                    renderStores();
+                    renderGroceries();
+                    return;
+                }
+
+                const actionEl = e.target.closest('[data-action]');
+                if (!actionEl) return;
+                const action = actionEl.dataset.action;
+
+                if (action === 'toggle-task') {
+                    const id = Number(actionEl.dataset.id);
+                    const task = state.tasks.find(x => x.id === id);
+                    if (task) {
+                        task.done = !task.done;
+                        if (task.done) {
+                            rewardCat(15);
+                            triggerHappyCat();
+                            showToast(t('toasts').taskDone, '💚');
+                        }
+                        saveState();
+                        renderTasks();
+                    }
+                } else if (action === 'delete-task') {
+                    const id = Number(actionEl.dataset.id);
+                    state.tasks = state.tasks.filter(x => x.id !== id);
+                    saveState();
+                    renderTasks();
+                } else if (action === 'add-scan-task') {
+                    const idx = Number(actionEl.dataset.idx);
+                    const item = state.lastScan?.tasks?.[idx];
+                    if (item) {
+                        state.tasks.unshift({
+                            id: Date.now() + idx,
+                            text: item.title,
+                            area: state.lastScan?.detectedRoom || '',
+                            minutes: item.minutes || 5,
+                            done: false
+                        });
+                        saveState();
+                        renderTasks();
+                        showToast(t('toasts').taskAdded, '🐾');
+                    }
+                } else if (action === 'toggle-recipe') {
+                    const idx = Number(actionEl.dataset.idx);
+                    state.expandedMeals[idx] = !state.expandedMeals[idx];
+                    saveState();
+                    renderMeals();
+                } else if (action === 'edit-meal') {
+                    editingMealIndex = Number(actionEl.dataset.idx);
+                    const meal = state.meals[editingMealIndex];
+                    if (meal) {
+                        document.getElementById('modal-meal-day').textContent = pick(meal, 'dayRu', 'dayEn', 'day');
+                        document.getElementById('input-edit-meal-title').value = pick(meal, 'titleRu', 'titleEn', 'title');
+                        document.getElementById('input-edit-meal-desc').value = pick(meal, 'descRu', 'descEn', 'desc');
+                        document.getElementById('input-edit-meal-ing').value = pick(meal, 'ingredientsRu', 'ingredientsEn', 'ingredients');
+                        document.getElementById('modal-edit-meal').classList.remove('hidden');
+                    }
+                } else if (action === 'meal-to-shop') {
+                    const idx = Number(actionEl.dataset.idx);
+                    const meal = state.meals[idx];
+                    const ingText = pick(meal, 'ingredientsRu', 'ingredientsEn', 'ingredients');
+                    if (ingText) {
+                        ingText.split(',').map(s => s.trim()).filter(Boolean).forEach((ing, i) => {
+                            state.groceries.unshift({
+                                id: Date.now() + i,
+                                name: ing,
+                                categoryRu: 'Из меню',
+                                categoryEn: 'Meal plan',
+                                store: 'Albert Heijn',
+                                bought: false
+                            });
+                        });
+                        saveState();
+                        renderGroceries();
+                        showToast(t('toasts').ingAdded, '🛒');
+                    }
+                } else if (action === 'toggle-shop') {
+                    const id = Number(actionEl.dataset.id);
+                    const g = state.groceries.find(x => x.id === id);
+                    if (g) {
+                        g.bought = !g.bought;
+                        saveState();
+                        renderGroceries();
+                    }
+                } else if (action === 'delete-shop') {
+                    const id = Number(actionEl.dataset.id);
+                    state.groceries = state.groceries.filter(x => x.id !== id);
+                    saveState();
+                    renderGroceries();
+                }
+            });
+
+            // Pet cat buttons
+            const petHandler = () => {
+                state.pets += 1;
+                rewardCat(5);
+                triggerHappyCat();
+                document.getElementById('cat-tip-text').textContent = t('tips')[state.pets % t('tips').length];
+            };
+            document.getElementById('btn-pet-cat').addEventListener('click', petHandler);
+            document.getElementById('cat-tap-area').addEventListener('click', petHandler);
+
+            // Clear done tasks
+            document.getElementById('btn-clear-done-tasks').addEventListener('click', () => {
+                state.tasks = state.tasks.filter(x => !x.done);
+                saveState();
+                renderTasks();
+                showToast(t('toasts').tasksCleared, '✨');
+            });
+
+            // Add custom task form
+            document.getElementById('form-add-task').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('input-new-task');
+                const areaSelect = document.getElementById('select-new-task-area');
+                const text = input.value.trim();
+                if (!text) return;
+                const roomObj = ROOM_OPTIONS.find(r => r.id === areaSelect.value);
+                state.tasks.unshift({
+                    id: Date.now(),
+                    text,
+                    areaRu: roomObj ? roomObj.ru : '',
+                    areaEn: roomObj ? roomObj.en : '',
+                    minutes: 5,
+                    done: false
+                });
+                input.value = '';
+                saveState();
+                renderTasks();
+                showToast(t('toasts').taskAdded, '🐾');
+            });
+
+            // Photo inputs
+            document.getElementById('input-camera').addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
+            document.getElementById('input-gallery').addEventListener('change', (e) => handlePhotoSelected(e.target.files?.[0]));
+
+            // Analyze button
+            document.getElementById('btn-analyze-room').addEventListener('click', analyzeRoomPhoto);
+
+            // Add all scan tasks
+            document.getElementById('btn-add-all-scan').addEventListener('click', () => {
+                if (!state.lastScan?.tasks?.length) return;
+                state.lastScan.tasks.forEach((item, i) => {
+                    state.tasks.unshift({
+                        id: Date.now() + i,
+                        text: item.title,
+                        area: state.lastScan?.detectedRoom || '',
+                        minutes: item.minutes || 5,
+                        done: false
+                    });
+                });
+                saveState();
+                renderTasks();
+                showToast(t('toasts').allAdded, '🎉');
+                switchTab('home');
+            });
+
+            // Generate meal plan button
+            document.getElementById('btn-generate-meals').addEventListener('click', generateMealPlan);
+
+            // Modal meal edit
+            document.getElementById('btn-cancel-meal').addEventListener('click', () => {
+                document.getElementById('modal-edit-meal').classList.add('hidden');
+            });
+            document.getElementById('form-edit-meal').addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (editingMealIndex >= 0 && state.meals[editingMealIndex]) {
+                    const m = state.meals[editingMealIndex];
+                    const newTitle = document.getElementById('input-edit-meal-title').value.trim();
+                    const newDesc = document.getElementById('input-edit-meal-desc').value.trim();
+                    const newIng = document.getElementById('input-edit-meal-ing').value.trim();
+                    if (state.lang === 'en') {
+                        m.titleEn = newTitle;
+                        m.descEn = newDesc;
+                        m.ingredientsEn = newIng;
+                    } else {
+                        m.titleRu = newTitle;
+                        m.descRu = newDesc;
+                        m.ingredientsRu = newIng;
+                    }
+                    m.title = newTitle;
+                    m.desc = newDesc;
+                    m.ingredients = newIng;
+                    saveState();
+                    renderMeals();
+                    showToast(t('toasts').mealSaved, '🍽️');
+                }
+                document.getElementById('modal-edit-meal').classList.add('hidden');
+            });
+
+            // Add grocery form
+            document.getElementById('form-add-shop').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nameInput = document.getElementById('input-shop-name');
+                const catInput = document.getElementById('input-shop-category');
+                const storeSelect = document.getElementById('select-shop-store');
+                const name = nameInput.value.trim();
+                if (!name) return;
+                state.groceries.unshift({
+                    id: Date.now(),
+                    name,
+                    category: catInput.value.trim(),
+                    store: storeSelect.value,
+                    bought: false
+                });
+                nameInput.value = '';
+                catInput.value = '';
+                saveState();
+                renderGroceries();
+                showToast(t('toasts').shopAdded, '🛍️');
+            });
+
+            // Clear bought groceries
+            document.getElementById('btn-clear-bought').addEventListener('click', () => {
+                state.groceries = state.groceries.filter(g => !g.bought);
+                saveState();
+                renderGroceries();
+                showToast(t('toasts').boughtCleared, '✨');
+            });
+
+            // Boot app
+            applyLanguageUI();
+            switchTab(state.activeTab || 'home');
+        });
+    </script>
+</body>
+</html>
